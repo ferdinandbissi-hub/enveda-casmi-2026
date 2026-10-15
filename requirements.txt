@@ -1,0 +1,7 @@
+numpy
+pandas
+pyarrow
+matplotlib
+rdkit            # pin the version used by the competition scorer once confirmed
+jupyter
+nbstripout       # optional: keeps notebook diffs clean (see README)
