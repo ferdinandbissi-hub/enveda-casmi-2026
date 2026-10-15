@@ -1,0 +1,1 @@
+experiment_id,date,owner,model,data,preprocessing,features,validation,mrr_at_25,recall_at_1,recall_at_5,recall_at_10,recall_at_25,mrr_c1,mrr_c2,mrr_c3,notes,kaggle_score,decision
