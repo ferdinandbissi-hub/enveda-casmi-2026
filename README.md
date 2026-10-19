@@ -23,6 +23,9 @@ reports/       small human-readable outputs (CSV). Data-derived tables are git-i
    **Colab / local:** download the data into `./data/` or set `CASMI_DATA_DIR=/path/to/data`.
 3. `pip install -r requirements.txt` (Kaggle/Colab already have most packages; RDKit may need installing).
 4. Run the notebooks in order. Outputs are written to `reports/` (override with `CASMI_REPORTS_DIR`).
+5. From Week 3: put external structure files (COCONUT, …) in `external/` (or set `CASMI_EXTERNAL_DIR`) **after** checking licences in `docs/external_resources.md`. Slow steps are cached in `reports/cache/` and resumable.
+
+Useful environment variables: `CASMI_DATA_DIR`, `CASMI_REPORTS_DIR`, `CASMI_EXTERNAL_DIR`, `CASMI_TOL_PPM` (from the Week 2 audit), `CASMI_N_JOBS`, `CASMI_TIME_BUDGET_S`, `CASMI_MAX_EXTERNAL` (dev limit), `CASMI_TEST_GROUP_COL`.
 
 > Data are **not** in this repository and must never be committed (the dataset licence is to be confirmed on the Rules page; community sources mention a non-commercial licence).
 > Heavy artefacts (models, embeddings) go to private Kaggle Datasets / Drive and are referenced by version in `experiments/experiment_log.csv`.
@@ -33,9 +36,11 @@ reports/       small human-readable outputs (CSV). Data-derived tables are git-i
 |---|---|---|---|
 | 1 | Pierre | `week01_pierre_spectra_inspection.ipynb` | Schema check, train-vs-test statistics, manual inspection of ~15 spectra (with neutral-loss hints), submission format |
 | 2 | Pierre | `week02_pierre_chemical_audit.ipynb` | Adduct → neutral-mass rules **validated against training structures (ppm)**, identifier audit (tautomers, duplicates, library overlap), deduplicated structure table, instrument audit |
-| 1–2 | Verlain | *to be added* | Environment, loading/EDA script, preprocessing, molecule-level splits, MRR@25 harness |
+| 3 | Pierre | `week03_pierre_candidate_pool.ipynb` | One identity convention (standardisation → `key14_std`), candidate pool (train + external databases), coverage per library, mass-window sizes, chemist's plausibility review |
+| 4 | Pierre | `week04_pierre_formula_fragments_pool.ipynb` | Isotope-pattern availability, formula enumeration by mass, consensus neutral mass (also on the test set), fragment↔formula consistency signal, cost/benefit of each external source |
+| 1–4 | Verlain | *to be added* | Environment, loading/EDA script, preprocessing, molecule-level splits, MRR@25 harness |
 
-Documents: [`docs/glossary_msms.md`](docs/glossary_msms.md) · [`docs/competition_categories.md`](docs/competition_categories.md)
+Documents: [`docs/glossary_msms.md`](docs/glossary_msms.md) · [`docs/competition_categories.md`](docs/competition_categories.md) · [`docs/external_resources.md`](docs/external_resources.md) (licence register) · [`docs/candidate_pool.md`](docs/candidate_pool.md) · [`docs/formula_and_fragments.md`](docs/formula_and_fragments.md)
 
 ## Working conventions
 
