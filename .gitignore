@@ -216,3 +216,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Competition data, caches, submissions (never commit)
+data/
+external/
+reports/
+models/
+artifacts/
+*.parquet
+submission*.csv
+kaggle.json
+.kaggle/

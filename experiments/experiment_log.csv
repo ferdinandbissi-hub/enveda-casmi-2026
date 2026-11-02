@@ -1,0 +1,2 @@
+experiment_id,date,owner,model,data,preprocessing,features,validation,mrr_at_25,recall_at_1,recall_at_5,recall_at_10,recall_at_25,mrr_c1,mrr_c2,mrr_c3,notes,kaggle_score,decision
+exp001,2026-11-02,Pierre,retrieval+rank v0.2,synthetic smoke test,key14_std,entropy/cos/modcos+mass fill,c1/c2/c3 masks,,,,,,,,0.0,synthetic only: pipeline OK; c3=0 expected,,run real validate then submit
