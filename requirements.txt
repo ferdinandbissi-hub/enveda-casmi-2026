@@ -1,7 +1,10 @@
-numpy
-pandas
-pyarrow
-matplotlib
-rdkit            # pin the version used by the competition scorer once confirmed
+numpy>=2.0
+pandas>=2.2
+pyarrow>=16
+scipy>=1.13
+scikit-learn>=1.5
+lightgbm>=4.3
+rdkit>=2024.9
+matplotlib>=3.8
 jupyter
-nbstripout       # optional: keeps notebook diffs clean (see README)
+pytest>=8

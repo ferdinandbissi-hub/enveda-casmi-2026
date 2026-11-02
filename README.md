@@ -1,57 +1,86 @@
 # Enveda CASMI 2026 — Molecule ID from Mass Spectra
 
-Team repository for the Kaggle competition
-[Enveda CASMI 2026 – Molecule ID From Mass Spectra](https://www.kaggle.com/competitions/enveda-CASMI26-molecule-id-mass-spectra):
+Team repository for [Enveda CASMI 2026 – Molecule ID From Mass Spectra](https://www.kaggle.com/competitions/enveda-CASMI26-molecule-id-mass-spectra):
 predict the 2D structure of a small molecule from its LC-MS/MS spectra (up to 25 ranked candidates per molecule, scored by **MRR@25**).
 
-**Team:** Pierre (scientific & chemistry lead) · Verlain (ML & data-engineering lead)
-**Programme:** 28 Sep → 14 Dec 2026 (final deadline: 14 Dec 2026, 23:59 UTC). First major submission: ~15 Nov.
+
+This branch adds a GitHub-ready **retrieval + ranking** pipeline under `src/casmi/`. It is a strong, honest baseline for categories 1–2 (library and mass-window hits). Category-3 novel structures need a later isomer reranker / de novo model, and the public leaderboard is contaminated by a placeholder test set.
+
+Method notes: [`docs/method.md`](docs/method.md).
 
 ## Repository layout
 
 ```
-notebooks/     one notebook per week and owner, named weekNN_<owner>_<topic>.ipynb
-docs/          glossary, competition notes, audit write-ups
-experiments/   experiment_log.csv  (one row per experiment, updated at every run)
-reports/       small human-readable outputs (CSV). Data-derived tables are git-ignored
+src/casmi/     installable package: chemistry, spectra, metrics, index, rank, predict
+scripts/       CLI wrappers (build-index, validate, predict)
+notebooks/     weekly chemistry notebooks + kaggle_submission.ipynb
+docs/          glossary, categories, licences, method
+experiments/   experiment_log.csv
+tests/         unit tests (no competition data required)
+data/          local parquet files — gitignored, never commit
+artifacts/     submissions and caches — gitignored
 ```
 
 ## Getting started
 
-1. Join the competition on Kaggle and accept the rules (both members).
-2. **Kaggle:** attach the competition data to a notebook — the data folder is auto-detected.
-   **Colab / local:** download the data into `./data/` or set `CASMI_DATA_DIR=/path/to/data`.
-3. `pip install -r requirements.txt` (Kaggle/Colab already have most packages; RDKit may need installing).
-4. Run the notebooks in order. Outputs are written to `reports/` (override with `CASMI_REPORTS_DIR`).
-5. From Week 3: put external structure files (COCONUT, …) in `external/` (or set `CASMI_EXTERNAL_DIR`) **after** checking licences in `docs/external_resources.md`. Slow steps are cached in `reports/cache/` and resumable.
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+```
 
-Useful environment variables: `CASMI_DATA_DIR`, `CASMI_REPORTS_DIR`, `CASMI_EXTERNAL_DIR`, `CASMI_TOL_PPM` (from the Week 2 audit), `CASMI_N_JOBS`, `CASMI_TIME_BUDGET_S`, `CASMI_MAX_EXTERNAL` (dev limit), `CASMI_TEST_GROUP_COL`.
+Put the competition files in `./data/` (or set `CASMI_DATA_DIR`):
 
-> Data are **not** in this repository and must never be committed (the dataset licence is to be confirmed on the Rules page; community sources mention a non-commercial licence).
-> Heavy artefacts (models, embeddings) go to private Kaggle Datasets / Drive and are referenced by version in `experiments/experiment_log.csv`.
+```
+data/train.parquet
+data/test.parquet
+data/sample_submission.csv
+```
 
-## Notebooks
+Useful environment variables: `CASMI_DATA_DIR`, `CASMI_ARTIFACTS_DIR`, `CASMI_REPORTS_DIR`.
 
-| Week | Owner | Notebook | Purpose |
-|---|---|---|---|
-| 1 | Pierre | `week01_pierre_spectra_inspection.ipynb` | Schema check, train-vs-test statistics, manual inspection of ~15 spectra (with neutral-loss hints), submission format |
-| 2 | Pierre | `week02_pierre_chemical_audit.ipynb` | Adduct → neutral-mass rules **validated against training structures (ppm)**, identifier audit (tautomers, duplicates, library overlap), deduplicated structure table, instrument audit |
-| 3 | Pierre | `week03_pierre_candidate_pool.ipynb` | One identity convention (standardisation → `key14_std`), candidate pool (train + external databases), coverage per library, mass-window sizes, chemist's plausibility review |
-| 4 | Pierre | `week04_pierre_formula_fragments_pool.ipynb` | Isotope-pattern availability, formula enumeration by mass, consensus neutral mass (also on the test set), fragment↔formula consistency signal, cost/benefit of each external source |
-| 1–4 | Verlain | *to be added* | Environment, loading/EDA script, preprocessing, molecule-level splits, MRR@25 harness |
+## Run
 
-Documents: [`docs/glossary_msms.md`](docs/glossary_msms.md) · [`docs/competition_categories.md`](docs/competition_categories.md) · [`docs/external_resources.md`](docs/external_resources.md) (licence register) · [`docs/candidate_pool.md`](docs/candidate_pool.md) · [`docs/formula_and_fragments.md`](docs/formula_and_fragments.md)
+```bash
+pytest -q                                                    # unit tests, no data needed
+
+# honest local validation: c1 / c2 / c3 masks (minutes)
+python -m casmi validate --max-train-rows 80000 --n-query 80 --cache artifacts/std_cache.parquet
+
+# full submission (needs the ~3 GB train.parquet in RAM)
+python -m casmi predict --out artifacts/submission.csv --cache artifacts/std_cache.parquet
+```
+
+Equivalent: `python scripts/predict.py`, `casmi-predict`, `casmi-validate` (after `pip install -e .`).
+The first run standardises every training structure with RDKit (tautomer canonical, parallel); the cache makes later runs fast.
+
+Kaggle: create a **private dataset named `enveda-casmi-2026-code` whose root contains `src/`** (upload the repo contents, not the parent folder, and never `data/`), open `notebooks/kaggle_submission.ipynb`, attach the competition data and that dataset, turn Internet off, *Save & Run All*, then *Submit*. Runtime limit: 9 h.
+
+## What the model does
+
+1. Clean MS/MS peaks (relative intensity floor, drop ions above precursor + 2 Da, top 128 peaks).
+2. Library search at ±10 ppm + same adduct (entropy / cosine / modified cosine).
+3. Analog search in a wider mass window with known biochemical shifts.
+4. Fill remaining slots with training structures in the consensus-neutral-mass window.
+5. Deduplicate on tautomer-canonical InChIKey14 (library and pool share `key14_std`) and emit 25 distinct SMILES.
+
+Do **not** train or calibrate on the public `test.parquet`: it is a training-set placeholder.
 
 ## Working conventions
 
-- **Branches:** `main` (protected, PR only) · `dev` (integration) · `pierre` / `verlain` (personal) · `exp/<short-name>` (one per experiment) · `submission` (mirror of the notebook currently submitted).
-- **Commits:** `feat:` `fix:` `exp:` `docs:` `chore:` + short message (e.g. `exp: add cosine baseline, MRR@25 local 0.31`). Tags at milestones (`v0.2-baseline`, `v1.0-submission`, `v2.0-final`).
-- **Pull requests:** every merge into `dev`/`main` is reviewed by the other member.
-- **Notebooks:** commit them **without outputs** (`pip install nbstripout && nbstripout --install`); move stable code into `.py` modules once it is reused.
-- **Validation:** always split by **molecule** (`inchikey14`), never by spectrum or library; report MRR@25 and Recall@1/5/10/25 **per category** (c1/c2/c3, see `docs/competition_categories.md`).
-- **Decisions:** keep a method only if the local gain is clear and reproducible; log every experiment, including failures.
+- **Branches:** `main` (protected, PR only) · `Ferdinand` / `Claude` (personal) · `exp/<short-name>` · `submission`.
+- **Commits:** `feat:` `fix:` `exp:` `docs:` `chore:`.
+- **Validation:** split by molecule (`inchikey14`); report MRR@25 and Recall@1/5/10/25 for c1/c2/c3.
+- **Data** stay out of git (CC BY-NC 4.0). Heavy artefacts go to private Kaggle Datasets and are versioned in `experiments/experiment_log.csv`.
 
-## Reproducibility notes
+## Notebooks (chemistry track)
 
-- Pin the RDKit version once the scorer's version is confirmed (tautomer canonicalisation is version-sensitive).
-- The submission notebook must run **offline in < 9 h**: attach every external file as a Kaggle Dataset.
+| Week | Owner | Notebook | Purpose |
+|---|---|---|---|
+| 1 | Pierre | `week01_pierre_spectra_inspection.ipynb` | Schema, train-vs-test, manual inspection |
+| 2 | Pierre | `week02_pierre_chemical_audit.ipynb` | Adduct rules, identifier audit |
+| 3 | Pierre | `week03_pierre_candidate_pool.ipynb` | Candidate pool, mass windows |
+| 4 | Pierre | `week04_pierre_formula_fragments_pool.ipynb` | Formula / fragment consistency |
+| — | Ferdinand | `kaggle_submission.ipynb` | Offline inference notebook |
+
+Documents: [`docs/glossary_msms.md`](docs/glossary_msms.md) · [`docs/competition_categories.md`](docs/competition_categories.md) · [`docs/external_resources.md`](docs/external_resources.md) · [`docs/candidate_pool.md`](docs/candidate_pool.md) · [`docs/formula_and_fragments.md`](docs/formula_and_fragments.md) · [`docs/method.md`](docs/method.md)
